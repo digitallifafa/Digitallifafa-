@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lifafa Control</title>
+  <style>
+    * { box-sizing: border-box; font-family: Arial, sans-serif; }
+    body { margin: 0; padding: 14px; background: #0f172a; color: #f8fafc; }
+    .box { max-width: 540px; margin: 0 auto 14px; background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 16px; }
+    h2, h3 { margin: 0 0 10px; }
+    label { display: block; font-size: 12px; color: #94a3b8; margin-top: 8px; margin-bottom: 4px; }
+    input, select { width: 100%; padding: 11px; margin-bottom: 8px; border-radius: 6px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 15px; }
+    button { width: 100%; padding: 12px; margin-top: 4px; border: none; border-radius: 6px; background: #f59e0b; color: #0f172a; font-weight: bold; font-size: 15px; cursor: pointer; }
+    .btn-green { background: #22c55e; color: #052e16; }
+    .btn-red { background: #ef4444; color: #fff; }
+    .btn-blue { background: #3b82f6; color: #fff; }
+    .btn-gray { background: #475569; color: #fff; }
+    .btn-preset { background: #334155; color: #facc15; padding: 8px 4px; font-size: 13px; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .row { display: flex; gap: 8px; }
+    .info { margin: 5px 0; font-size: 14px; font-weight: bold; }
+    .gold { color: #facc15; }
+    .msg { color: #86efac; font-size: 13px; margin-top: 8px; min-height: 18px; }
+    .err { color: #fca5a5; font-size: 13px; margin-top: 8px; min-height: 18px; white-space: pre-wrap; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .card { background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 8px 6px; text-align: center; }
+    .card.locked { border-color: #22c55e; background: #0c261c; }
+    .prize { font-size: 12px; color: #facc15; font-weight: bold; margin: 4px 0 6px; }
+    .small-btn { padding: 7px 4px; font-size: 12px; }
+    .rev-btn { padding: 6px 4px; font-size: 11px; background: #2563eb; color: #fff; }
+    .p-item { background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 8px 10px; margin-top: 6px; display: flex; justify-content: space-between; font-size: 13px; }
+  </style>
+</head>
+<body>
+
+  <div class="box">
+    <div id="dbStatus" style="font-size:13px;color:#93c5fd;">App Ready</div>
+    <div id="dbErr" class="err"></div>
+  </div>
+
+  <div class="box" id="loginCard">
+    <h2>Login</h2>
+    <input id="inId" type="text" placeholder="ID" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+    <input id="inPass" type="text" placeholder="Password" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+    <button id="goBtn" type="button" onclick="doLogin()">Sign In</button>
+    <div id="loginErr" class="err"></div>
+  </div>
+
+  <div id="appArea" style="display:none;">
+    <div class="box">
+      <h2 id="userTitle">ID</h2>
+      <div id="pointsLine" class="info gold">Coins: 0</div>
+      <div id="gameLine" class="info">Round #1 | Lifafa: 200</div>
+      <div id="lockLine" class="info">Locked: 0 / 200</div>
+      <div id="limitLine" class="info" style="color:#93c5fd;">Limit: 1 Lifafa per User | Charge: 50 Coins</div>
+      <button type="button" class="btn-gray" id="logoutBtn" onclick="doLogout()">Logout</button>
+      <div id="topMsg" class="msg"></div>
+    </div>
+
+    <div class="box" id="userPassBox" style="display:none;">
+      <h3>Apna Password Change Karein</h3>
+      <input id="oldUserPass" type="text" placeholder="Purana Password" autocomplete="off" />
+      <input id="newUserPass" type="text" placeholder="Naya Password" autocomplete="off" />
+      <button type="button" class="btn-blue" id="changeMyPassBtn">Update Password</button>
+      <div id="passChangeMsg" class="msg"></div>
+      <div id="passChangeErr" class="err"></div>
+    </div>
+
+    <div class="box" id="ownerControls" style="display:none;">
+      <h3>Inaam Reveal Control</h3>
+      <div class="row">
+        <button type="button" class="btn-blue" id="revAllBtn">Sab Reveal Karein</button>
+        <button type="button" class="btn-gray" id="hideAllBtn">Chhupayein</button>
+      </div>
+      <div id="revMsg" class="msg"></div>
+
+      <hr style="border:0;border-top:1px solid #334155;margin:14px 0;" />
+
+      <h3>User ID / Password &amp; Coins</h3>
+      <input id="newPid" type="text" placeholder="User ID" />
+      <input id="newPass" type="text" placeholder="Password" />
+      <input id="newCoins" type="number" placeholder="Shuruati Coins" />
+      <button type="button" class="btn-green" id="saveUserBtn">Save User</button>
+      <div id="pMsg" class="msg"></div>
+
+      <label for="targetSelect">Coins (+ ya -)</label>
+      <select id="targetSelect"></select>
+      <input id="coinAmt" type="number" step="any" placeholder="Coins type karein (50, 100, 5000)" />
+      <div class="row">
+        <button type="button" class="btn-preset" data-preset="50">+50</button>
+        <button type="button" class="btn-preset" data-preset="100">+100</button>
+        <button type="button" class="btn-preset" data-preset="500">+500</button>
+        <button type="button" class="btn-preset" data-preset="5000">+5000</button>
+      </div>
+      <div class="row" style="margin-top:6px;">
+        <button type="button" class="btn-green" id="addCoinBtn">+ Add</button>
+        <button type="button" class="btn-red" id="subCoinBtn">- Minus</button>
+      </div>
+      <div id="cMsg" class="msg"></div>
+      <div id="playersBox"></div>
+
+      <hr style="border:0;border-top:1px solid #334155;margin:14px 0;" />
+
+      <h3>Naya Round Start Karein</h3>
+      <label for="gNum">Round Number</label>
+      <input id="gNum" type="number" value="1" />
+      <label for="gCount">Kitne Lifafe</label>
+      <input id="gCount" type="number" value="200" />
+      <label for="gPrizes">Special Inaam (comma se alag)</label>
+      <input id="gPrizes" type="text" value="50000, 20000, 10000, 5000, 3000" />
+      <label for="gEmpty">Baaki Lifafon Ka Message</label>
+      <input id="gEmpty" type="text" value="Better luck next time" />
+      <button type="button" id="startRoundBtn">Naya Round Start Karein</button>
+      <div id="gMsg" class="msg"></div>
+    </div>
+
+    <div class="box">
+      <h3 id="boardHeading">Round #1 Board</h3>
+      <div id="boardGrid" class="grid"></div>
+      <div id="pageLabel" style="margin-top:8px;font-size:12px;color:#94a3b8;"></div>
+      <div class="row">
+        <button type="button" class="btn-gray" id="prevBtn">Pichhla</button>
+        <button type="button" class="btn-gray" id="nextBtn">Agla</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.onerror = function (m, s, l) {
+      var e = document.getElementById("dbErr");
+      if (e) e.innerText = "Error: " + m + " (Line " + l + ")";
+    };
+
+    var OWNER_ID = "admin";
+    var OWNER_PASS = "ChangeMe@123";
+    var MAX_LIFAFAS_PER_USER = 1;
+    var LIFAFA_LOCK_COST = 50;
+    var PAGE_SIZE = 60;
+    var page = 0;
+    var me = null;
+    var docRef = null;
+
+    var FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDiY2uZ-FRbhEfANHKQvo_ZpI2nIB_M81w",
+      authDomain: "digital-lifafa-srk.firebaseapp.com",
+      projectId: "digital-lifafa-srk",
+      storageBucket: "digital-lifafa-srk.firebasestorage.app",
+      messagingSenderId: "103258910446",
+      appId: "1:103258910446:web:c14b9523adf73acbb8cdff"
+    };
+
+    var data = {
+      roundNum: 1,
+      count: 200,
+      prizes: ["50000", "20000", "10000", "5000", "3000"],
+      emptyText: "Better luck next time",
+      revealAll: false,
+      users: {},
+      lifafas: []
+    };
+
+    function shuffle(a) {
+      for (var i = a.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = a[i]; a[i] = a[j]; a[j] = t;
+      }
+      return a;
+    }
+
+    function makeLifafas() {
+      var n = parseInt(data.count, 10);
+      if (isNaN(n) || n < 1) n = 200;
+      if (n > 20000) n = 20000;
+      data.count = n;
+      var pool = [];
+      for (var i = 0; i < data.prizes.length && pool.length < n; i++) pool.push(data.prizes[i]);
+      while (pool.length < n) pool.push(data.emptyText);
+      shuffle(pool);
+      var list = [];
+      for (var k = 0; k < n; k++) {
+        var label = pool[k];
+        var num = parseFloat(String(label).replace(/[^0-9.-]/g, ""));
+        list.push({
+          num: k + 1, locked: false, by: "", revealed: false, credited: false,
+          prize: label, coins: (!isNaN(num) && num > 0) ? num : 0
+        });
+      }
+      data.lifafas = list;
+      data.revealAll = false;
+      page = 0;
+    }
+
+    function applyData(raw) {
+      if (!raw || typeof raw !== "object") return;
+      data.roundNum = raw.roundNum || 1;
+      data.count = raw.count || 200;
+      data.prizes = Array.isArray(raw.prizes) ? raw.prizes : ["50000", "20000", "10000", "5000", "3000"];
+      data.emptyText = raw.emptyText || "Better luck next time";
+      data.revealAll = !!raw.revealAll;
+      data.users = raw.users && typeof raw.users === "object" ? raw.users : {};
+      data.lifafas = Array.isArray(raw.lifafas) ? raw.lifafas : [];
+      if (!data.lifafas.length) makeLifafas();
+    }
+
+    function saveData() {
+      try { localStorage.setItem("lifafa_live_v1", JSON.stringify(data)); } catch (e) {}
+      if (docRef) {
+        docRef.set(data).catch(function (err) {
+          document.getElementById("dbErr").innerText = "Cloud Save Notice: " + err.message;
+        });
+      }
+    }
+
+    function countLocked() {
+      var c = 0;
+      for (var i = 0; i < data.lifafas.length; i++) if (data.lifafas[i].locked) c++;
+      return c;
+    }
+
+    function countUserLocked(uid) {
+      var c = 0;
+      for (var i = 0; i < data.lifafas.length; i++) if (data.lifafas[i].locked && data.lifafas[i].by === uid) c++;
+      return c;
+    }
+
+    function doLogin() {
+      var u = (document.getElementById("inId").value || "").trim();
+      var p = document.getElementById("inPass").value || "";
+      var err = document.getElementById("loginErr");
+      err.innerText = "";
+
+      if (u === OWNER_ID && p === OWNER_PASS) {
+        me = { id: u, role: "owner" };
+      } else if (data.users[u] && String(data.users[u].pass) === p) {
+        me = { id: u, role: "user" };
+      } else {
+        err.innerText = "ID ya Password galat hai";
+        return;
+      }
+
+      document.getElementById("inId").value = "";
+      document.getElementById("inPass").value = "";
+      document.getElementById("loginCard").style.display = "none";
+      document.getElementById("appArea").style.display = "block";
+      renderAll();
+    }
+
+    function doLogout() {
+      me = null;
+      document.getElementById("appArea").style.display = "none";
+      document.getElementById("loginCard").style.display = "block";
+    }
+
+    function changeMyPassword() {
+      if (!me || me.role !== "user") return;
+      var oldP = document.getElementById("oldUserPass").value || "";
+      var newP = document.getElementById("newUserPass").value || "";
+      var msg = document.getElementById("passChangeMsg");
+      var err = document.getElementById("passChangeErr");
+      msg.innerText = "";
+      err.innerText = "";
+
+      var uObj = data.users[me.id];
+      if (!uObj) {
+        err.innerText = "User account nahi mila";
+        return;
+      }
+      if (String(uObj.pass) !== oldP) {
+        err.innerText = "Purana password galat hai";
+        return;
+      }
+      if (!newP || newP.length < 3) {
+        err.innerText = "Naya password kam se kam 3 akshar ka rakhein";
+        return;
+      }
+
+      uObj.pass = newP;
+      saveData();
+      document.getElementById("oldUserPass").value = "";
+      document.getElementById("newUserPass").value = "";
+      msg.innerText = "Aapka naya password save ho gaya hai.";
+    }
+
+    function lockOne(idx) {
+      if (!me) return;
+      var item = data.lifafas[idx];
+      if (!item || item.locked) return;
+      if (me.role !== "owner") {
+        if (countUserLocked(me.id) >= MAX_LIFAFAS_PER_USER) {
+          document.getElementById("topMsg").innerText = "Aap is round mein sirf 1 hi lifafa choose kar sakte hain.";
+          return;
+        }
+        var uObj = data.users[me.id];
+        var coins = uObj ? (Number(uObj.coins) || 0) : 0;
+        if (!uObj || coins < LIFAFA_LOCK_COST) {
+          document.getElementById("topMsg").innerText = "Aapke coins kam hain (" + LIFAFA_LOCK_COST + " coins chahiye). Admin se coins dalwayein.";
+          return;
+        }
+        uObj.coins = coins - LIFAFA_LOCK_COST;
+      }
+      item.locked = true;
+      item.by = me.id;
+      saveData();
+      document.getElementById("topMsg").innerText = (me.role !== "owner")
+        ? ("Lifafa #" + item.num + " lock ho gaya (-" + LIFAFA_LOCK_COST + " coins).")
+        : ("Lifafa #" + item.num + " lock ho gaya.");
+      renderAll();
+    }
+
+    function revealOne(idx) {
+      if (!me || me.role !== "owner") return;
+      var item = data.lifafas[idx];
+      if (!item) return;
+      item.revealed = true;
+      if (item.locked && item.by && data.users[item.by] && item.coins > 0 && !item.credited) {
+        data.users[item.by].coins = (Number(data.users[item.by].coins) || 0) + item.coins;
+        item.credited = true;
+      }
+      saveData();
+      document.getElementById("revMsg").innerText = "Lifafa #" + item.num + ": " + item.prize;
+      renderAll();
+    }
+
+    function setReveal(show) {
+      if (!me || me.role !== "owner") return;
+      data.revealAll = !!show;
+      for (var i = 0; i < data.lifafas.length; i++) {
+        var it = data.lifafas[i];
+        it.revealed = !!show;
+        if (show && it.locked && it.by && data.users[it.by] && it.coins > 0 && !it.credited) {
+          data.users[it.by].coins = (Number(data.users[it.by].coins) || 0) + it.coins;
+          it.credited = true;
+        }
+      }
+      saveData();
+      document.getElementById("revMsg").innerText = show ? "Sabhi inaam reveal ho gaye." : "Inaam chhupa diye gaye.";
+      renderAll();
+    }
+
+    function savePlayer() {
+      if (!me || me.role !== "owner") return;
+      var pid = (document.getElementById("newPid").value || "").trim();
+      var ppass = document.getElementById("newPass").value || "";
+      var pcoins = parseFloat(document.getElementById("newCoins").value);
+      var msg = document.getElementById("pMsg");
+      if (!pid || !ppass) { msg.innerText = "User ID aur Password likhein"; return; }
+      if (pid.toLowerCase() === OWNER_ID.toLowerCase()) { msg.innerText = "Ye ID reserve hai"; return; }
+      var oldCoins = data.users[pid] ? (Number(data.users[pid].coins) || 0) : 0;
+      data.users[pid] = { pass: ppass, coins: isNaN(pcoins) ? oldCoins : pcoins };
+      saveData();
+      document.getElementById("newPid").value = "";
+      document.getElementById("newPass").value = "";
+      document.getElementById("newCoins").value = "";
+      msg.innerText = pid + " save ho gaya (" + data.users[pid].coins + " coins)";
+      renderAll();
+    }
+
+    function changeCoins(sign) {
+      if (!me || me.role !== "owner") return;
+      var target = document.getElementById("targetSelect").value;
+      var amt = parseFloat(document.getElementById("coinAmt").value);
+      var msg = document.getElementById("cMsg");
+      if (!target || !data.users[target] || isNaN(amt) || amt <= 0) {
+        msg.innerText = "User aur sahi coins likhein";
+        return;
+      }
+      data.users[target].coins = (Number(data.users[target].coins) || 0) + (sign * amt);
+      saveData();
+      document.getElementById("coinAmt").value = "";
+      msg.innerText = target + " ke Coins: " + data.users[target].coins;
+      renderAll();
+    }
+
+    function startRound() {
+      if (!me || me.role !== "owner") return;
+      var num = parseInt(document.getElementById("gNum").value, 10);
+      var cnt = parseInt(document.getElementById("gCount").value, 10);
+      var prz = String(document.getElementById("gPrizes").value || "").split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+      var emp = (document.getElementById("gEmpty").value || "Better luck next time").trim();
+      data.roundNum = (!isNaN(num) && num > 0) ? num : (data.roundNum + 1);
+      data.count = (!isNaN(cnt) && cnt > 0) ? cnt : 200;
+      data.prizes = prz;
+      data.emptyText = emp || "Better luck next time";
+      makeLifafas();
+      saveData();
+      document.getElementById("gMsg").innerText = "Round #" + data.roundNum + " start!";
+      renderAll();
+    }
+
+    function goPage(step) {
+      var pages = Math.max(1, Math.ceil(data.lifafas.length / PAGE_SIZE));
+      var next = page + step;
+      if (next >= 0 && next < pages) { page = next; renderGrid(); }
+    }
+
+    function renderUsers() {
+      var sel = document.getElementById("targetSelect");
+      var box = document.getElementById("playersBox");
+      var prev = sel.value;
+      sel.innerHTML = "";
+      box.innerHTML = "";
+      var keys = Object.keys(data.users);
+      if (!keys.length) {
+        var o = document.createElement("option");
+        o.value = ""; o.text = "-- Koi User ID nahi hai --";
+        sel.appendChild(o);
+        return;
+      }
+      for (var i = 0; i < keys.length; i++) {
+        var k = keys[i], p = data.users[k];
+        var opt = document.createElement("option");
+        opt.value = k; opt.text = k + " (" + (p.coins || 0) + ")";
+        sel.appendChild(opt);
+        var row = document.createElement("div");
+        row.className = "p-item";
+        row.innerHTML = "<span><b>" + k + "</b> (" + p.pass + ")</span><span class='gold'>" + (p.coins || 0) + " Coins</span>";
+        box.appendChild(row);
+      }
+      if (prev && data.users[prev]) sel.value = prev;
+    }
+
+    function renderGrid() {
+      var grid = document.getElementById("boardGrid");
+      grid.innerHTML = "";
+      var isOwner = me && me.role === "owner";
+      var curCoins = (!isOwner && me && data.users[me.id]) ? (Number(data.users[me.id].coins) || 0) : 0;
+      var blockedLimit = (!isOwner && me) ? (countUserLocked(me.id) >= MAX_LIFAFAS_PER_USER) : false;
+      var blockedCoins = (!isOwner && me) ? (curCoins < LIFAFA_LOCK_COST) : false;
+
+      var total = data.lifafas.length;
+      var pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+      if (page >= pages) page = pages - 1;
+      if (page < 0) page = 0;
+      var start = page * PAGE_SIZE;
+      var end = Math.min(total, start + PAGE_SIZE);
+
+      for (var i = start; i < end; i++) {
+        var item = data.lifafas[i];
+        var card = document.createElement("div");
+        card.className = item.locked ? "card locked" : "card";
+        var showPrize = (data.revealAll || item.revealed) ? item.prize : "Hidden";
+        var statusText = item.locked ? ("Locked" + (item.by ? " (" + item.by + ")" : "")) : "Baki";
+        card.innerHTML = "<div><b>#" + item.num + "</b></div><div style='font-size:12px;color:#cbd5e1;margin-top:3px;'>" + statusText + "</div><div class='prize'>" + showPrize + "</div>";
+
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "small-btn";
+        b.disabled = item.locked || blockedLimit || blockedCoins;
+        b.innerText = item.locked ? "Locked" : (blockedLimit ? "Limit Full" : (blockedCoins ? "Low Coins" : "Lock (-50)"));
+        b.addEventListener("click", (function (idx) { return function () { lockOne(idx); }; })(i));
+        card.appendChild(b);
+
+        if (isOwner && !(data.revealAll || item.revealed)) {
+          var rb = document.createElement("button");
+          rb.type = "button";
+          rb.className = "rev-btn";
+          rb.innerText = "Reveal";
+          rb.addEventListener("click", (function (idx) { return function () { revealOne(idx); }; })(i));
+          card.appendChild(rb);
+        }
+        grid.appendChild(card);
+      }
+
+      document.getElementById("pageLabel").innerText = "Page " + (page + 1) + " / " + pages + " (#" + (start + 1) + " - #" + end + ")";
+      document.getE
